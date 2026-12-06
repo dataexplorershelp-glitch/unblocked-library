@@ -2241,7 +2241,7 @@
         <p>Enter an address above or pick a bookmark. Pages load through your Cloudflare Worker proxy.</p>
         <p class="setup" id="brSetup" hidden>Proxy not configured. Deploy <code>proxy-worker.js</code> with Wrangler, then set <code>PROXY_ORIGIN</code> in this page&rsquo;s script. See <code>PROXY_SETUP.md</code>.</p>
       </div>
-      <iframe id="brFrame" title="Browsing frame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals" referrerpolicy="no-referrer"></iframe>
+      <iframe id="brFrame" title="Browsing frame" referrerpolicy="no-referrer"></iframe>
     </div>
   </main>
 
@@ -2776,7 +2776,7 @@
   (function(){
     /**
      * After you deploy proxy-worker.js, paste the workers.dev origin here, e.g.:
-     *   var PROXY_ORIGIN = 'https://unblocked-proxy.dataexplorershelp.workers.dev';
+     *   var PROXY_ORIGIN = 'https://unblocked-proxy.yourname.workers.dev';
      * Leave empty until deployed — the UI will show setup instructions.
      */
     var PROXY_ORIGIN = 'https://unblocked-proxy.dataexplorershelp.workers.dev';
@@ -2879,13 +2879,17 @@
     frame.addEventListener('load', function(){
       loading = false;
       if(!frame.src || frame.src === 'about:blank') return;
+      showEmpty(false);
       setStatus(urlInput.value || 'Done');
-      // Try to reflect address if still same-origin proxy path
       try{
         var u = new URL(frame.src);
         var q = u.searchParams.get('url');
         if(q) urlInput.value = q;
       }catch(e){}
+    });
+    frame.addEventListener('error', function(){
+      loading = false;
+      setStatus('Could not load this page. Try another site (example.com works as a test).');
     });
 
     form.addEventListener('submit', function(e){
@@ -2930,8 +2934,16 @@
       setMenu(false); body.classList.add('browser-mode'); page.hidden = false;
       window.scrollTo({ top:0, left:0, behavior:'instant' });
       labelBtn();
-      showEmpty(stackIdx < 0);
       if(setupEl) setupEl.hidden = proxyConfigured();
+      if(!proxyConfigured()){
+        showEmpty(true);
+        setStatus('Proxy not configured.');
+      } else if(stackIdx < 0){
+        // auto-open a simple page so it is obvious the browser works
+        navigate('https://example.com/', true);
+      } else {
+        showEmpty(false);
+      }
       setTimeout(function(){ try{ urlInput.focus({ preventScroll:true }); }catch(e){} }, 350);
     }
     function exitBrowser(){
